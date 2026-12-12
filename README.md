@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🧠 Deep Learning Projects
+#  Deep Learning Projects
 
 ### Two artificial neural networks, two very different problems: recommending movies and forecasting gold-market risk
 
@@ -16,12 +16,12 @@
 
 | Project | Task | Data | Notebook |
 |---|---|---|---|
-| 🎬 [Movie Recommendation Scoring Model](#-movie-recommendation-scoring-model) | Predict a user's 1–5 rating for a movie | MovieLens 100K | `Group3DL_3.ipynb` |
-| 🪙 [Gold Volatility Prediction](#-gold-volatility-prediction) | Forecast next-5-day gold volatility | Yahoo Finance + FRED, 2005–2026 | `gold_volatility_ann.ipynb` |
+| [Movie Recommendation Scoring Model](#-movie-recommendation-scoring-model) | Predict a user's 1–5 rating for a movie | MovieLens 100K | `Group3DL_3.ipynb` |
+|  [Gold Volatility Prediction](#-gold-volatility-prediction) | Forecast next-5-day gold volatility | Yahoo Finance + FRED, 2005–2026 | `gold_volatility_ann.ipynb` |
 
 ---
 
-## 🎬 Movie Recommendation Scoring Model
+##  Movie Recommendation Scoring Model
 
 *Team project (Group 3) — Deep Learning unit, Tuwaiq Academy*
 
@@ -66,7 +66,7 @@ The trained model and ID mappings are saved and reloaded to predict a rating or 
 
 ---
 
-## 🪙 Gold Volatility Prediction
+##  Gold Volatility Prediction
 
 ### Problem
 Gold can move sharply during financial uncertainty. Instead of guessing the direction, this ANN predicts the **size** of upcoming moves: the standard deviation of gold's daily returns over the **next five trading days** (a regression task).
