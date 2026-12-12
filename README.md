@@ -1,96 +1,113 @@
-# Gold Volatility Prediction Using an Artificial Neural Network
+<div align="center">
 
-An end-to-end deep learning project for **forecasting gold-market risk** by predicting the standard deviation of gold's daily percentage returns over the **next five trading days**. This is a **regression** task: the model estimates volatility, **not** the future gold price or whether it will rise or fall.
+# 🧠 Deep Learning Projects
 
-## 1. Problem and objective
+### Two artificial neural networks, two very different problems: recommending movies and forecasting gold-market risk
 
-Gold prices can move sharply during periods of financial uncertainty. Predicting the *magnitude* of future price movements can help describe market risk even when the direction of the next move is difficult to predict.
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-FF6F00?style=flat&logo=tensorflow&logoColor=white)
+![Keras](https://img.shields.io/badge/Keras-D00000?style=flat&logo=keras&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat&logo=scikitlearn&logoColor=white)
+![pandas](https://img.shields.io/badge/pandas-150458?style=flat&logo=pandas&logoColor=white)
 
-**Objective:** develop, tune, evaluate, save, and reload an Artificial Neural Network (ANN) that forecasts five-day-ahead gold volatility from historical gold and related market indicators.
+</div>
 
-## 2. Data sources
+---
 
-The notebook downloads historical daily data beginning **January 1, 2005** from:
+| Project | Task | Data | Notebook |
+|---|---|---|---|
+| 🎬 [Movie Recommendation Scoring Model](#-movie-recommendation-scoring-model) | Predict a user's 1–5 rating for a movie | MovieLens 100K | `Group3DL_3.ipynb` |
+| 🪙 [Gold Volatility Prediction](#-gold-volatility-prediction) | Forecast next-5-day gold volatility | Yahoo Finance + FRED, 2005–2026 | `gold_volatility_ann.ipynb` |
 
-| Source | Variables |
-|---|---|
-| Yahoo Finance | Gold futures (`GC=F`), silver futures (`SI=F`), US Dollar Index (`DX-Y.NYB`), oil futures (`CL=F`), US 10-year Treasury yield (`^TNX`), VIX (`^VIX`) |
-| FRED | 10-year real yield (`DFII10`) and 10-year breakeven inflation expectations (`T10YIE`) |
+---
 
-The notebook shifts FRED observations by one day to account for publication delay, aligns series by date, forward-fills available observations, and removes remaining missing rows. Data availability and results may change when the notebook is rerun.
+## 🎬 Movie Recommendation Scoring Model
 
-**Recorded notebook run:** 5,502 aligned observations, January 4, 2005–November 20, 2026. Feature engineering produced 5,477 labeled rows with 22 input features.
+*Team project (Group 3) — Deep Learning unit, Tuwaiq Academy*
 
-## 3. End-to-end workflow
+### Problem
+No one can review every movie in a catalog. This ANN learns from past user–movie ratings to predict how much a user will like a movie they haven't seen, so the highest-scoring ones can be recommended.
 
-1. **Collect and explore data:** inspect missing values, distributions, returns, correlations, and rolling gold volatility.
-2. **Engineer features:** five recent gold returns and their absolute values; 10-day and 20-day gold volatility; VIX level; other-market changes; real-yield and inflation-expectation levels and changes.
-3. **Create target:** standard deviation of daily gold percentage returns over the next five trading days.
-4. **Split chronologically:** approximately 70% training, 15% validation, and 15% testing, without shuffling. Leave a five-trading-day gap at the split boundaries to reduce forward-target overlap.
-5. **Scale features:** fit `StandardScaler` on training data only, then transform validation and test data.
-6. **Train and tune ANN:** compare four configurations using validation loss.
-7. **Evaluate:** report MAE, RMSE, and R² on the held-out test period; compare against simple volatility baselines.
-8. **Save, reload, and infer:** persist the trained model and preprocessing metadata, verify reload consistency, and expose a prediction function.
+### Data
+**MovieLens 100K** (GroupLens): 100,000 ratings from **943 users** on **1,682 movies**, split 80% train / 10% validation / 10% test.
 
-## 4. ANN architecture
+### Model
 
-The model is implemented in **TensorFlow / Keras**:
-
-```text
-Input: 22 engineered features
-  → Dense(units, ReLU, L2)
-  → Dropout(dropout)
-  → Dense(units // 2, ReLU, L2)
-  → Dropout(dropout)
-  → Dense(1)  [predicted volatility]
+```mermaid
+flowchart LR
+    U[User ID] --> UE[User embedding]
+    M[Movie ID] --> ME[Movie embedding]
+    UE & ME --> C[Concatenate]
+    C --> D1[Dense + ReLU<br/>Dropout · L2]
+    D1 --> D2[Dense + ReLU<br/>Dropout · L2]
+    D2 --> O[Predicted rating 1–5]
 ```
 
-- **Optimizer:** Adam
-- **Loss:** Mean Squared Error (MSE)
-- **Regularization:** L2 penalties, Dropout, and Early Stopping
-- **Early Stopping:** monitor validation loss, patience of 10 epochs, restore best weights
-- **Tuning runs:** up to 100 epochs each, batch size 32
-- **Final training:** up to 200 epochs, batch size 32, with Early Stopping
+Trained with Adam, MSE loss and early stopping. Each team member tuned their own configuration on the same split.
 
-## 5. Hyperparameter tuning
+### Results
 
-Four configurations were tested manually. **Validation loss** was used to select the best configuration; the test set was reserved for final evaluation.
+| Model | RMSE ↓ | MAE ↓ | ROC-AUC (liked) ↑ |
+|---|---:|---:|---:|
+| Global average | 1.1202 | 0.9399 | 0.5000 |
+| Movie average | 1.0158 | 0.8106 | 0.7135 |
+| Base ANN | 0.9393 | 0.7474 | 0.7688 |
+| Shaden | **0.9205** | 0.7261 | 0.7820 |
+| **Raghad** (emb 48 · 96 units · dropout 0.3) | 0.9211 | **0.7246** | **0.7823** |
+| Norah | 0.9240 | 0.7270 | 0.7799 |
+| Basma | 0.9307 | 0.7346 | 0.7728 |
+| Rawan | 0.9502 | 0.7573 | 0.7626 |
 
-| Trial | First hidden-layer units | Dropout | L2 strength | Learning rate | Best validation loss |
-|---|---:|---:|---:|---:|---:|
-| 1 | 32 | 0.10 | 0.0001 | 0.0010 | 0.2346 |
-| **2 — selected** | **64** | **0.20** | **0.0001** | **0.0010** | **0.2242** |
-| 3 | 128 | 0.30 | 0.0010 | 0.0010 | 0.2847 |
-| 4 | 64 | 0.20 | 0.0001 | 0.0003 | 0.2386 |
+*ROC-AUC treats ratings of 4–5 as "liked".* Every tuned ANN beat the average-rating baselines; Raghad's configuration achieved the **lowest MAE and highest ROC-AUC** of the team.
 
-The selected model uses **64 and 32 neurons** in its two hidden layers. These are results recorded in the supplied notebook, not averages across repeated runs.
+The trained model and ID mappings are saved and reloaded to predict a rating or recommend unseen movies for any user.
 
-## 6. Test-set performance
+**Limitations:** cold start for new users/movies; uses only IDs and ratings (no genres or descriptions); MovieLens 100K is small and dated.
 
-The final ANN was compared with a naive prediction using the last 10-day volatility, another using the last 20-day volatility, and a constant prediction equal to the training-set target average.
+---
+
+## 🪙 Gold Volatility Prediction
+
+### Problem
+Gold can move sharply during financial uncertainty. Instead of guessing the direction, this ANN predicts the **size** of upcoming moves: the standard deviation of gold's daily returns over the **next five trading days** (a regression task).
+
+### Data
+Daily data from **January 2005 to November 2026** (5,502 aligned days → 5,477 labeled rows, **22 features**):
+- **Yahoo Finance:** gold, silver and oil futures, US Dollar Index, 10-year Treasury yield, VIX
+- **FRED:** 10-year real yield and breakeven inflation expectations (shifted one day for publication delay)
+
+### Approach
+1. **Feature engineering:** recent gold returns and their absolute values, 10- and 20-day volatility, VIX, other-market changes, real yields and inflation expectations.
+2. **Chronological split:** ~70 / 15 / 15 with a 5-day gap at each boundary to prevent target leakage; scaler fit on training data only.
+3. **ANN:** `Dense(64, ReLU, L2) → Dropout → Dense(32, ReLU, L2) → Dropout → Dense(1)`, Adam + MSE, early stopping.
+4. **Tuning:** four configurations compared on validation loss; the test set was kept for the final evaluation.
+
+### Results
 
 | Model | MAE ↓ | RMSE ↓ | R² ↑ |
 |---|---:|---:|---:|
 | **ANN** | **0.408** | **0.623** | **0.223** |
-| Last 10-day volatility | 0.461 | 0.708 | -0.002 |
 | Last 20-day volatility | 0.447 | 0.684 | 0.065 |
+| Last 10-day volatility | 0.461 | 0.708 | -0.002 |
 | Training-set average | 0.483 | 0.726 | -0.054 |
 
-**Interpretation:** on this recorded test run, the ANN achieved lower MAE and RMSE and higher R² than all three baselines. An R² of 0.223 indicates that predictive performance remains limited; the model is not a guarantee of future market behavior. MAE and RMSE are expressed in percentage-point units of the daily-return volatility target.
+The ANN beats every baseline on the held-out period. An R² of 0.223 shows real but limited predictive power — markets react to news no historical feature can see.
 
-## 7. Limitations
-
-- Forecasts **volatility, not price direction or future price**.
-- Sudden news, policy decisions, and market shocks may not be captured by historical indicators.
-- Results depend on data availability, market regime, and the particular time-based split.
-- The recorded tuning results are from a single notebook run; additional robustness testing would be useful.
-- This is an educational risk-forecasting project, **not financial advice**.
-
-## 8. Technologies
-
-Python · TensorFlow/Keras · pandas · NumPy · scikit-learn · Matplotlib · Requests · Joblib
+**Limitations:** forecasts volatility, not price; single recorded run; results depend on the market regime and the split. Educational project — **not financial advice**.
 
 ---
 
-**Course:** Final Project — Deep Learning Unit  
-**GitHub:** [RaghadQi1/Deep-learning-project](https://github.com/RaghadQi1/Deep-learning-project)
+## Run the notebooks
+
+```bash
+pip install tensorflow keras-tuner pandas numpy scikit-learn matplotlib requests joblib jupyter
+jupyter notebook
+```
+
+Both notebooks download their data automatically (MovieLens from GroupLens; market data from Yahoo Finance and FRED), so an internet connection is needed. Results may vary slightly when re-run.
+
+---
+
+<div align="center">
+By <a href="https://github.com/RaghadQi1">Raghad Alqahtani</a> · Deep Learning unit, Tuwaiq Academy
+</div>
